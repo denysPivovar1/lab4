@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:13
+    container_name: casdoor-db
+    restart: always
+    environment:
+      POSTGRES_DB: casdoor
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 5dM706aR
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  casdoor:
+    image: casbin/casdoor
+    container_name: casdoor
+    ports:
+      - "8000:8000"
+      - "10443:10443"
+    volumes:
+      - ./casdoor/conf/app.conf:/conf/app.conf
+      - ./casdoor/certs:/certs
+    restart: always
+
+volumes:
+  postgres_data:

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Lab OIDC</title>
+</head>
+<body>
+
+<h2>OIDC Lab</h2>
+
+<div id="status">Not logged in</div>
+
+<button onclick="login()">Login</button>
+<button onclick="getUser()">Get user info</button>
+
+<pre id="output"></pre>
+
+<script>
+    async function login() {
+        window.location.href = "/login";
+    }
+
+    async function getUser() {
+        const res = await fetch("/user-info", {
+            credentials: "include"
+        });
+
+        const text = await res.text();
+        document.getElementById("output").innerText = text;
+    }
+
+    async function checkStatus() {
+        const res = await fetch("/user-info", {
+            credentials: "include"
+        });
+
+        if (res.status === 200) {
+            document.getElementById("status").innerText = "Logged in";
+        } else {
+            document.getElementById("status").innerText = "Not logged in";
+        }
+    }
+
+    checkStatus();
+</script>
+
+</body>
+</html>
