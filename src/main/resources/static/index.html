@@ -2,47 +2,198 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Lab OIDC</title>
+    <title>Web</title>
+    <style>
+        .coins-container {
+            display: grid;
+            grid-template-columns: 120px 120px;
+            gap: 8px 20px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/protobufjs/dist/protobuf.min.js"></script>
 </head>
 <body>
 
-<h2>OIDC Lab</h2>
+<h2>Lab3</h2>
 
-<div id="status">Not logged in</div>
+<div id="status1">Not logged in</div>
 
 <button onclick="login()">Login</button>
-<button onclick="getUser()">Get user info</button>
+<button onclick="getUserInfo()">Get user info</button>
 
-<pre id="output"></pre>
+<pre id="output1"></pre>
+
+<h3>Lab4</h3>
+
+<div id="status2">WebSocket is not connected</div>
+
+<button onclick="connectWebSocket()">Connect to WebSocket</button>
+<button onclick="updateCoins()">Update coins</button>
+
+<h4>Coins list</h4>
+
+<div class="coins-container">
+
+    <label><input type="checkbox" value="btc"> BTC</label>
+    <label><input type="checkbox" value="eth"> ETH</label>
+    <label><input type="checkbox" value="bnb"> BNB</label>
+    <label><input type="checkbox" value="sol"> SOL</label>
+    <label><input type="checkbox" value="ada"> ADA</label>
+
+    <label><input type="checkbox" value="xrp"> XRP</label>
+    <label><input type="checkbox" value="enj"> ENJ</label>
+    <label><input type="checkbox" value="ltc"> LTC</label>
+    <label><input type="checkbox" value="trx"> TRX</label>
+    <label><input type="checkbox" value="fet"> FET</label>
+
+</div>
+
+<pre id="output2"></pre>
 
 <script>
     async function login() {
-        window.location.href = "/login";
-    }
-
-    async function getUser() {
-        const res = await fetch("/user-info", {
-            credentials: "include"
-        });
+        const res = await fetch("/login", { credentials: "include" });
 
         const text = await res.text();
-        document.getElementById("output").innerText = text;
+
+        if (text === "Already logged in") {
+            document.getElementById("status1").innerText = "Already logged in!";
+        } else {
+            window.location.href = text;
+        }
+    }
+
+    async function getUserInfo() {
+        const res = await fetch("/user-info", { credentials: "include" });
+
+        if (res.status === 401) {
+            document.getElementById("status1").innerText = "Not logged in!";
+        }
+
+        const text = await res.json();
+        document.getElementById("output1").innerText = JSON.stringify(text, null, 2);
     }
 
     async function checkStatus() {
-        const res = await fetch("/user-info", {
-            credentials: "include"
-        });
+        const res = await fetch("/user-info", { credentials: "include" });
 
         if (res.status === 200) {
-            document.getElementById("status").innerText = "Logged in";
+            document.getElementById("status1").innerText = "Logged in";
         } else {
-            document.getElementById("status").innerText = "Not logged in";
+            document.getElementById("status1").innerText = "Not logged in";
         }
     }
 
     checkStatus();
-</script>
 
+    let socket = null;
+    let isConnected = false;
+    const priceMap = {};
+
+    function connectWebSocket() {
+        const coins = getSelectedCoins();
+        const token = getCookie("access_token");
+
+        if (!token) {
+            document.getElementById("status2").innerText = "Authentication token not found!";
+            return;
+        }
+
+        if (socket !== null) {
+            document.getElementById("status2").innerText = "Already connected to WebSocket!";
+            return;
+        }
+
+        if (coins === "") {
+            document.getElementById("status2").innerText = "No selected coins!";
+            return;
+        }
+
+        socket = new WebSocket("wss://localhost:8443/coins?token=" + token);
+        socket.binaryType = "arraybuffer";
+
+        socket.onopen = () => {
+            isConnected = true;
+            document.getElementById("status2").innerText = "Connected to WebSocket!";
+            socket.send(coins);
+        };
+
+        socket.onmessage = (event) => {
+            const msg = CoinProto.decode(new Uint8Array(event.data));
+            console.log("Decoded: ", msg);
+
+            const symbol = msg.symbol;
+            const price = msg.price;
+
+            priceMap[symbol] = price;
+            renderPrices();
+        };
+
+        socket.onclose = () => {
+            isConnected = false;
+        };
+    }
+
+    function renderPrices() {
+        const output = document.getElementById("output2");
+        output.innerHTML = "";
+
+        for (const symbol in priceMap) {
+            output.innerHTML += `${symbol}: ${priceMap[symbol]}<br>`;
+        }
+    }
+
+    function getSelectedCoins() {
+        const checkboxes =
+            document.querySelectorAll('input[type="checkbox"]:checked');
+
+        const coins = [];
+
+        checkboxes.forEach(cb => {
+            coins.push(cb.value);
+        });
+
+        if (coins.length === 0) {
+            return "";
+        }
+
+        return coins.join(",");
+    }
+
+    function updateCoins() {
+        if (!isConnected) {
+            document.getElementById("status2").innerText =
+                "Not connected to WebSocket!";
+            return;
+        }
+
+        if (getSelectedCoins() === "") {
+            document.getElementById("status2").innerText = "At least 1 coin is required to complete operation!";
+            return;
+        }
+
+        for (const key in priceMap) {
+            delete priceMap[key];
+        }
+
+        document.getElementById("status2").innerText = "Coins updated!";
+        socket.send(getSelectedCoins());
+    }
+
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+
+        if (parts.length === 2) {
+            return parts.pop().split(';').shift();
+        }
+    }
+
+    let CoinProto;
+
+    protobuf.load("/coin.proto", function (err, root) {
+        CoinProto = root.lookupType("CoinPrice");
+    });
+</script>
 </body>
 </html>

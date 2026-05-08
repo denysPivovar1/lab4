@@ -1,14 +1,12 @@
-package com.example.demo.config.ssl;
+package com.example.demo.ssl;
 
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
-
 import javax.net.ssl.*;
 import java.security.cert.X509Certificate;
 
 @Component
 public class SslDisableConfig {
-
     @PostConstruct
     public void disableSslVerification() throws Exception {
 

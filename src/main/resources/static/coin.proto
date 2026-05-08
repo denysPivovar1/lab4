@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+option java_package = "com.example.demo.proto";
+option java_outer_classname = "CoinProto";
+
+message CoinPrice {
+  string symbol = 1;
+  string price = 2;
+}

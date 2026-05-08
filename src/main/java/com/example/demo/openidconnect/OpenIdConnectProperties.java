@@ -1,4 +1,4 @@
-package com.example.demo.config;
+package com.example.demo.openidconnect;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;

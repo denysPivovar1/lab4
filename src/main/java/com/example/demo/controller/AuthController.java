@@ -1,6 +1,6 @@
 package com.example.demo.controller;
 
-import com.example.demo.config.OpenIdConnectProperties;
+import com.example.demo.openidconnect.OpenIdConnectProperties;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.*;
@@ -8,7 +8,6 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
-
 import java.io.IOException;
 import java.util.Map;
 
@@ -21,13 +20,11 @@ public class AuthController {
     }
 
     @GetMapping("/login")
-    public void login(@CookieValue(value = "access_token", required = false) String token,
-                      HttpServletResponse response) throws IOException {
+    public ResponseEntity<String> login(
+            @CookieValue(value = "access_token", required = false) String token) {
 
         if (token != null) {
-            response.setContentType("text/plain");
-            response.getWriter().write("Already logged in");
-            return;
+            return ResponseEntity.status(401).body("Already logged in");
         }
 
         String url = props.getEndpoint()
@@ -37,7 +34,7 @@ public class AuthController {
                 + "&redirect_uri=" + props.getRedirectUri()
                 + "&scope=openid profile email";
 
-        response.sendRedirect(url);
+        return ResponseEntity.ok(url);
     }
 
     @GetMapping("/callback")
@@ -68,7 +65,6 @@ public class AuthController {
 
         Cookie cookie = new Cookie("access_token", token);
         cookie.setPath("/");
-        cookie.setHttpOnly(true);
 
         response.addCookie(cookie);
         response.sendRedirect("/");
